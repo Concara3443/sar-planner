@@ -793,6 +793,13 @@ function bestHeading(p, from, to, center) {
 }
 // Nivel de la casilla 15: altitud (A035) por debajo de la altitud de transición, nivel de vuelo (F100) por encima
 const icaoLevel = (ft, ta = 6000) => (ft >= ta ? 'F' : 'A') + String(Math.round(ft / 100)).padStart(3, '0');
+// TAS → IAS (≈ CAS, sin error de instrumento) en atmósfera estándar ISA, con compresibilidad. Depende de la altitud:
+// a 1000 ft la diferencia es ~1,5 %, a 5000 ft ~7 %. ponytail: ISA sin temperatura real; con calor la IAS baja algo más
+function iasKt(tas, ft) {
+  const T = 288.15 - 0.0019812 * ft, p = 101325 * (T / 288.15) ** 5.25588, M = tas * 0.514444 / Math.sqrt(1.4 * 287.05 * T);
+  const qc = p * ((1 + 0.2 * M * M) ** 3.5 - 1);
+  return Math.sqrt(5 * ((qc / 101325 + 1) ** (2 / 7) - 1)) * 340.294 / 0.514444;
+}
 const icaoSpeed = kt => 'N' + String(Math.round(kt)).padStart(4, '0');
 const hhmm = sec => { const m = Math.round(sec / 60); return String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0'); };
 // Aeródromos VFR bajo TMA: punto y altitud donde se pasa a IFR al salir (Z) y donde se cancela IFR al llegar (Y).

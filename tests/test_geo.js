@@ -4,7 +4,7 @@ const dir = path.join(__dirname, "..");
 const geo = fs.readFileSync(path.join(dir, "data/iamsar.js"), "utf8") + "\n" + fs.readFileSync(path.join(dir, "app/geo.js"), "utf8");
 for (const f of fs.readdirSync(path.join(dir, "app")).filter(f => f.endsWith(".js"))) // sintaxis de todos los .js
   new Function(fs.readFileSync(path.join(dir, "app", f), "utf8"));
-const g = new Function(geo + `;return {buildPattern, buildPln, departurePosition, sweepWidth, bestAreaRoute, polyAreaM2, splitPlan,
+const g = new Function(geo + `;return {buildPattern, iasKt, buildPln, departurePosition, sweepWidth, bestAreaRoute, polyAreaM2, splitPlan,
   icaoCoord, resolveVia, procPoints, bestHeading, centeredCsp, flownPath, patternCenter, buildFplIcao, dist, brg, proj, turnRadius, groundSpeed, pathTime, NM, gtnTurns, easeTurn, procRwyOk, windRunway, bestProc, driftDatum, leeway, windCurrent, bestEffort, coastDist}`)();
 const { NM } = g, c = [41.4, 2.0], R = g.turnRadius(120, 25);
 const at = (n, e) => g.proj(g.proj(c, 0, n * NM), 90, e * NM);
@@ -302,4 +302,8 @@ ok("deriva: leeway, corriente por viento y datum");
   assert.equal(g.bestEffort(1, 0.1, 150, Infinity, 0.3).C, 0.3);
 }
 ok("mejor reparto del esfuerzo (POC × POD)");
+assert.equal(Math.round(g.iasKt(205, 0)), 205);
+assert.equal(Math.round(g.iasKt(205, 1000)), 202);
+assert.equal(Math.round(g.iasKt(205, 5000)), 191);
+ok("TAS → IAS en ISA");
 console.log("TODO OK");

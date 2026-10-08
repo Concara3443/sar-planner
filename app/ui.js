@@ -369,14 +369,17 @@ function realTas() {
   }
   return null;
 }
+// Velocidad para leer en el anemómetro: IAS a la altitud de búsqueda, con la TAS entre paréntesis
+const spd = (tas, ft = +$('alt').value || 0) => `${Math.round(iasKt(tas, ft))} kt IAS (${Math.round(tas)} TAS)`;
 function tasHintView(p, R, i0, i1) {
   const real = realTas(), { best } = bestTas(p, R, i0, i1), cur = +$('tas').value;
+  const now = `≈ <b>${Math.round(iasKt(cur, +$('alt').value || 0))} kt IAS</b> a ${+$('alt').value || 0} ft<br>`;
   const use = v => (Math.abs(v - cur) >= 5 ? ` · <a href="#" data-set="tas=${v}">usar</a>` : ' ✓');
   const fit = real && bestTas(p, R, i0, i1, real.tas).best; // con el techo de la velocidad real
-  $('tasHint').innerHTML = (!best ? `<span style="color:var(--warn)">⏱ A ninguna velocidad caben los giros: cambia la S, entrelaza o activa la gota.</span>`
-      : `<span title="Probando cada velocidad de tu avión: con la que el patrón acaba antes sin giros que no caben">⏱ Acaba antes: <b>${best.tas} kt</b> · ${Math.round(best.time / 60)} min</span>${use(best.tas)}`)
-    + (!real ? '' : `<br><span title="Real para esta misión: ${real.why}">🎯 Real (${$('cov').value === 'sar' ? 'SAR' : 'foto'}): <b>${real.tas} kt</b></span>`
-      + (fit && fit.tas === real.tas ? use(real.tas) : fit ? ` · no caben los giros → <b>${fit.tas} kt</b>${use(fit.tas)}` : ' · no caben los giros'));
+  $('tasHint').innerHTML = now + (!best ? `<span style="color:var(--warn)">⏱ A ninguna velocidad caben los giros: cambia la S, entrelaza o activa la gota.</span>`
+      : `<span title="Probando cada velocidad de tu avión: con la que el patrón acaba antes sin giros que no caben">⏱ Acaba antes: <b>${spd(best.tas)}</b> · ${Math.round(best.time / 60)} min</span>${use(best.tas)}`)
+    + (!real ? '' : `<br><span title="Real para esta misión: ${real.why}">🎯 Real (${$('cov').value === 'sar' ? 'SAR' : 'foto'}): <b>${spd(real.tas)}</b></span>`
+      + (fit && fit.tas === real.tas ? use(real.tas) : fit ? ` · no caben los giros → <b>${spd(fit.tas)}</b>${use(fit.tas)}` : ' · no caben los giros'));
 }
 // Separación entre legs calculada: fotografía (franja según altura) o SAR visual (S = W / C). null = manual
 function coverage() {
@@ -854,8 +857,8 @@ function update() {
     const minBank = Math.ceil(Math.atan(((tas + wkt) * 0.514444) ** 2 / (g * p.sp / 2)) / RAD);
     const minS = fmt(Math.ceil(2 * p.radius / unitM() * 100) / 100);
     const skip = Math.max(2, Math.ceil(2 * p.radius / p.sp));
-    warn = `El giro de 180° a ${tas} kt y ${bank}° necesita Ø ${showD(2 * p.radius)}, pero S = ${showD(p.sp)}. Corregir con:<br>`
-      + (maxTas >= TAS_MIN ? fixBtn(`TAS ≤ ${maxTas} kt`, `tas=${maxTas}`) : '')
+    warn = `El giro de 180° a ${spd(tas)} y ${bank}° necesita Ø ${showD(2 * p.radius)}, pero S = ${showD(p.sp)}. Corregir con:<br>`
+      + (maxTas >= TAS_MIN ? fixBtn(`≤ ${spd(maxTas)}`, `tas=${maxTas}`) : '')
       + (minBank <= GTN_BANK ? fixBtn(`Banco ${minBank}°`, `bank=${minBank}`) : '')
       + sFix(minS)
       + (p.type !== 'TSR' && skip < (p.type === 'AREA' ? wpts.length / 2 : p.n) ? fixBtn(`Entrelazado salto ${skip}`, `il=${Math.min(skip, 4) === skip ? skip : 'auto'}`) : '');
@@ -865,9 +868,9 @@ function update() {
     const bank = Math.min(+$('bank').value, GTN_BANK), wkt = p.wind.kt || 0;
     const maxTas = Math.floor((tas + wkt) * Math.sqrt(minFit * 0.99) - wkt);
     const minBank = Math.ceil(Math.atan(Math.tan(bank * RAD) / (minFit * 0.99)) / RAD);
-    warn = `${lastPatReds} giro${lastPatReds > 1 ? 's del patrón no caben' : ' del patrón no cabe'} a ${tas} kt y ${bank}° (en rojo en el mapa). Corregir con:<br>`
+    warn = `${lastPatReds} giro${lastPatReds > 1 ? 's del patrón no caben' : ' del patrón no cabe'} a ${spd(tas)} y ${bank}° (en rojo en el mapa). Corregir con:<br>`
       + (UI[p.type].il && p.il === '1' ? fixBtn('Entrelazado auto', 'il=auto') : '')
-      + (maxTas >= TAS_MIN ? fixBtn(`TAS ≤ ${maxTas} kt`, `tas=${maxTas}`) : '') + (minBank <= GTN_BANK ? fixBtn(`Banco ${minBank}°`, `bank=${minBank}`) : '')
+      + (maxTas >= TAS_MIN ? fixBtn(`≤ ${spd(maxTas)}`, `tas=${maxTas}`) : '') + (minBank <= GTN_BANK ? fixBtn(`Banco ${minBank}°`, `bank=${minBank}`) : '')
       // Con cámara: subir (menos calidad) separa los legs en proporción a la altura
       + ($('cov').value === 'cam' && !$('agl').value ? fixBtn(`Altitud ${Math.ceil(+$('alt').value / minFit / 100) * 100} ft (menos calidad)`, `alt=${Math.ceil(+$('alt').value / minFit / 100) * 100}`) : '');
     // Agrandar: escalar las distancias que se ponen a mano (solo S, solo longitud o las dos), probándolo de verdad:
@@ -1168,7 +1171,7 @@ function idealSpeed(why) {
   }).filter(Boolean);
   if (!cands.length) {
     $('tas').value = minT; $('il').value = ilOk ? 'auto' : $('il').value; update();
-    why.push(`velocidad ${minT} kt (la mínima de ${prof.name}): ni así caben todos los giros; mira el aviso naranja`);
+    why.push(`velocidad ${spd(minT)} (la mínima de ${prof.name}): ni así caben todos los giros; mira el aviso naranja`);
   } else {
     const best = cands.reduce((a, b) => (b.time < a.time - 1 ? b : a));
     $('tas').value = best.tas; $('il').value = best.il; update();
@@ -1178,7 +1181,7 @@ function idealSpeed(why) {
       if (!r || r.tas === best.tas) break;
       best.tas = r.tas; $('tas').value = r.tas; update();
     }
-    why.push(`velocidad ${best.tas} kt${best.tas === cap ? (real ? ` (real para esta misión: ${real.why})` : ` (la de búsqueda de ${prof.name})`) : ': con la que el patrón acaba antes y caben los giros'}`
+    why.push(`velocidad ${spd(best.tas)}${best.tas === cap ? (real ? ` (real para esta misión: ${real.why})` : ` (la de búsqueda de ${prof.name})`) : ': con la que el patrón acaba antes y caben los giros'}`
       + (best.il !== '1' ? ' con entrelazado (acaba antes que sin él)' : ''));
   }
 }
@@ -1223,7 +1226,7 @@ function presetFix() {
   autoFix(['il=', 'Entrelazado', 'tas=', 'bank=']);
   const ch = [];
   if ($('il').value !== before.il) ch.push(`entrelazado ${$('il').value === 'auto' ? 'automático' : 'salto ' + $('il').value}`);
-  if ($('tas').value !== before.tas) ch.push(`TAS ${before.tas} → ${$('tas').value} kt`);
+  if ($('tas').value !== before.tas) ch.push(`velocidad ${spd(+before.tas)} → ${spd(+$('tas').value)}`);
   if ($('bank').value !== before.bank) ch.push(`banco ${before.bank}° → ${$('bank').value}°`);
   const still = hasTurnErrors();
   if (ch.length || still) $('msg').innerHTML = `<span style="color:var(--warn)">`
@@ -1438,7 +1441,7 @@ function kneeboard() {
     <div>${new Date().toUTCString().slice(0, 16)} · EOBT ${o.eobt}Z · EET ${hhmm(total)} · ${o.actype}/${o.wake} · reglas ${o.rules}, tipo ${o.ftype}</div>
     <h2>Misión</h2><div class="grid">
       <div>${$('typeHint').textContent}</div><div>${$('covInfo').innerText}</div>
-      <div>Búsqueda: ${$('alt').value} ft · ${tas} kt TAS · banco ${$('bank').value}°${realTas() ? ` (real para la misión: ${realTas().tas} kt)` : ''}</div><div>Crucero: ${o.cruiseFt} ft · ${Math.round(o.cruiseKt)} kt</div>
+      <div>Búsqueda: ${$('alt').value} ft · ${spd(tas)} · banco ${$('bank').value}°${realTas() ? ` (real para la misión: ${spd(realTas().tas)})` : ''}</div><div>Crucero: ${o.cruiseFt} ft · ${spd(o.cruiseKt, o.cruiseFt)}</div>
       <div>Viento: ${wind.kt ? String(wind.dir).padStart(3, '0') + '° / ' + wind.kt + ' kt' : 'calma / sin datos'}</div><div>Alternativo: ${o.altn || '—'}</div>
       ${$('windInfo').innerText ? `<div style="grid-column:1/3">${$('windInfo').innerText.replace(/\n/g, '<br>')}</div>` : ''}
       ${$('areaInfo').innerText && $('type').value === 'AREA' ? `<div style="grid-column:1/3">${$('areaInfo').innerText}</div>` : ''}
