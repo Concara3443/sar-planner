@@ -337,7 +337,7 @@ function flyOverArc(W, b1, B, sgn, r) {
 function bestTas(p, R, i0, i1, top) {
   const prof = PROFILES[$('acft').value] || PROFILES.custom, tas0 = $('tas').value;
   // techo: el que se pida, si no la de búsqueda del avión; el personalizado no tiene, se usa la real de la misión
-  const lo = prof.min, hi = Math.max(lo, top ?? prof.search ?? realTas()?.tas ?? Math.max(+tas0 || 0, 120));
+  const lo = prof.min, hi = Math.max(lo, top ?? workKt(prof) ?? realTas()?.tas ?? Math.max(+tas0 || 0, 120));
   let best = null;
   for (let tas = lo; tas <= hi; tas += 5) {
     $('tas').value = tas; const ph = coverage(); // la S que sale a esa velocidad (SAR / cámara)
@@ -360,7 +360,7 @@ function bestTas(p, R, i0, i1, top) {
 // ponytail: obturación fija 1/2000 s; si tu cámara dispara más rápido, sube en proporción
 function realTas() {
   const prof = PROFILES[$('acft').value] || PROFILES.custom, mode = $('cov').value, ph = coverage();
-  const clamp = v => Math.round(Math.min(prof.search ?? v, Math.max(prof.min, v)) / 5) * 5;
+  const clamp = v => Math.round(Math.min(workKt(prof) ?? v, Math.max(prof.min, v)) / 5) * 5;
   if (mode === 'sar') return { tas: clamp(SWEEP_SPEED[$('craft').value].kt[0]), why: `SAR: la de la tabla H-9 del IAMSAR con la que más se ve; más rápido se ve menos` };
   if (mode === 'cam' && ph) {
     const gsd = ph.swath / (+$('px').value || 6000), v = gsd * 1000 / 0.514444;
@@ -1102,30 +1102,46 @@ function autoFix(prefs) {
   }
 }
 // ---------- Generador: velocidad y altitud ideales ----------
-// Perfiles orientativos: velocidad mínima cómoda, velocidad de búsqueda visual y crucero (TAS, kt)
-// ponytail: cifras orientativas (no de manuales); ajústalas aquí si tu avión vuela distinto.
-// endur: autonomía típica (h); photo/sar: qué misiones puede simular «🎲 Simular un caso»
+// Perfiles de los aviones que hay en el MSFS 2024 del usuario, con cifras del fabricante / POH (redondeadas):
+//   vs: pérdida limpia (KIAS) → min = 1,3·Vs, la más lenta segura para maniobrar en el patrón (helicópteros: 40 kt)
+//   search: velocidad de trabajo real (búsqueda visual); photoKt: la de las pasadas de foto si es otra
+//   (los turbohélices de fotogrametría las vuelan a 120-140 kt); cruise: crucero (KTAS)
+//   endur: autonomía (h, sin reserva); bank: alabeo máximo del autopiloto en HDG/NAV (sin autopiloto: 30°, a mano)
+//   photo/sar: si ese avión se usa de verdad para eso (también lo que inventa «🎲 Simular un caso»)
+// El consumo (kg/h) está en FPL_EQ. ponytail: el modelo del simulador puede volar algo distinto que el POH.
 const PROFILES = {
-  custom:   { name: 'tu avión', min: 60, search: null, cruise: null, craft: 'plane', endur: null, photo: true, sar: true },
-  c172:     { name: 'Cessna 172', min: 65, search: 90, cruise: 120, craft: 'plane', endur: 4.5, photo: true, sar: true },
-  c208:     { name: 'Grand Caravan', min: 75, search: 110, cruise: 175, craft: 'plane', endur: 6, photo: true, sar: true },
-  kodiak:   { name: 'Kodiak 100', min: 70, search: 110, cruise: 170, craft: 'plane', endur: 6, photo: true, sar: true },
-  dhc6:     { name: 'Twin Otter', min: 70, search: 110, cruise: 150, craft: 'plane', endur: 6, photo: true, sar: true },
-  pc12:     { name: 'PC-12', min: 100, search: 150, cruise: 280, craft: 'plane', endur: 7, photo: true, sar: true },
-  aerostar: { name: 'Aerostar 600', min: 110, search: 150, cruise: 220, craft: 'plane', endur: 5, photo: true, sar: true },
-  kingair:  { name: 'King Air 350i', min: 110, search: 160, cruise: 300, craft: 'plane', endur: 6, photo: true, sar: true },
-  c130:     { name: 'C-130J', min: 140, search: 180, cruise: 320, craft: 'plane', endur: 10, photo: false, sar: true },
-  lj35:     { name: 'Learjet 35A', min: 150, search: 220, cruise: 440, craft: 'plane', endur: 3.5, photo: true, sar: false },
-  cj3:      { name: 'Citation CJ3+', min: 140, search: 200, cruise: 410, craft: 'plane', endur: 4, photo: true, sar: false },
-  h160:     { name: 'H160', min: 40, search: 90, cruise: 160, craft: 'heli', endur: 4, photo: false, sar: true },
-  mh60:     { name: 'MH-60', min: 40, search: 90, cruise: 150, craft: 'heli', endur: 3.5, photo: false, sar: true },
-  ec135:    { name: 'EC135', min: 40, search: 80, cruise: 135, craft: 'heli', endur: 3, photo: true, sar: true },
-  h125:     { name: 'H125', min: 40, search: 80, cruise: 130, craft: 'heli', endur: 4, photo: true, sar: true },
-  b407:     { name: 'Bell 407', min: 40, search: 80, cruise: 130, craft: 'heli', endur: 3.5, photo: true, sar: true },
-  bo105:    { name: 'Bo 105', min: 40, search: 80, cruise: 120, craft: 'heli', endur: 3, photo: true, sar: true },
-  uh1:      { name: 'UH-1H', min: 40, search: 80, cruise: 110, craft: 'heli', endur: 2.5, photo: false, sar: true },
-  r66:      { name: 'R66', min: 35, search: 70, cruise: 110, craft: 'heli', endur: 3, photo: true, sar: true },
+  custom:   { name: 'tu avión', min: 60, search: null, cruise: null, craft: 'plane', endur: null, bank: 25, photo: true, sar: true },
+  // Ala fija
+  c172:     { name: 'Cessna 172 SP', vs: 48, search: 90, cruise: 124, craft: 'plane', endur: 5.5, bank: 22, photo: true, sar: true },
+  pa28:     { name: 'Piper Archer', vs: 50, search: 90, cruise: 128, craft: 'plane', endur: 5, bank: 22, photo: true, sar: true },
+  da40:     { name: 'Diamond DA40 NG', vs: 52, search: 95, cruise: 135, craft: 'plane', endur: 6, bank: 22, photo: true, sar: true },
+  optica:   { name: 'Edgley Optica', vs: 52, search: 75, cruise: 110, craft: 'plane', endur: 6, bank: 30, photo: true, sar: true },
+  pc6:      { name: 'Pilatus PC-6 Porter', vs: 47, search: 90, cruise: 115, craft: 'plane', endur: 3.5, bank: 30, photo: true, sar: false },
+  bonanza:  { name: 'Bonanza G36', vs: 66, search: 110, cruise: 176, craft: 'plane', endur: 5, bank: 22, photo: true, sar: false },
+  baron:    { name: 'Baron G58 / B55', vs: 84, search: 130, cruise: 200, craft: 'plane', endur: 6, bank: 22, photo: true, sar: true },
+  aerostar: { name: 'Aerostar 600', vs: 77, search: 150, cruise: 210, craft: 'plane', endur: 5.5, bank: 25, photo: true, sar: false },
+  c208:     { name: 'Grand Caravan EX', vs: 63, search: 110, photoKt: 130, cruise: 185, craft: 'plane', endur: 5.5, bank: 22, photo: true, sar: true },
+  kodiak:   { name: 'Kodiak 100', vs: 60, search: 110, photoKt: 125, cruise: 174, craft: 'plane', endur: 6.5, bank: 22, photo: true, sar: true },
+  dhc6:     { name: 'Twin Otter', vs: 74, search: 115, photoKt: 125, cruise: 150, craft: 'plane', endur: 5, bank: 25, photo: true, sar: true },
+  pc12:     { name: 'PC-12 NGX', vs: 85, search: 150, cruise: 280, craft: 'plane', endur: 6.5, bank: 25, photo: true, sar: true },
+  tbm930:   { name: 'TBM 930', vs: 85, search: 160, cruise: 300, craft: 'plane', endur: 5, bank: 25, photo: true, sar: false },
+  kingair:  { name: 'King Air 350i', vs: 99, search: 160, cruise: 300, craft: 'plane', endur: 5.5, bank: 25, photo: true, sar: true },
+  cj3:      { name: 'Citation CJ3+', vs: 100, search: 200, cruise: 415, craft: 'plane', endur: 4.5, bank: 25, photo: true, sar: false },
+  c130:     { name: 'C-130J', vs: 105, search: 160, cruise: 320, craft: 'plane', endur: 10, bank: 25, photo: false, sar: true }, // Blackbird (carpeta milviz-aircraft-d30)
+  // Helicópteros: buscan a 60-90 kt (tabla H-9 del IAMSAR); los que llevan AFCS limitan el alabeo a ~30°
+  h125:     { name: 'H125', search: 80, cruise: 133, craft: 'heli', endur: 4, bank: 30, photo: true, sar: true },
+  h145:     { name: 'H145', search: 90, cruise: 132, craft: 'heli', endur: 3.3, bank: 30, photo: true, sar: true },
+  h160:     { name: 'H160', search: 90, cruise: 155, craft: 'heli', endur: 4, bank: 30, photo: false, sar: true },
+  ec135:    { name: 'EC135', search: 80, cruise: 137, craft: 'heli', endur: 3.5, bank: 30, photo: true, sar: true },
+  b407:     { name: 'Bell 407', search: 80, cruise: 133, craft: 'heli', endur: 3.8, bank: 30, photo: true, sar: true },
+  r66:      { name: 'R66', min: 35, search: 70, cruise: 110, craft: 'heli', endur: 3, bank: 30, photo: true, sar: false },
+  bo105:    { name: 'Bo 105', search: 80, cruise: 110, craft: 'heli', endur: 3, bank: 30, photo: false, sar: true },
+  uh1:      { name: 'UH-1H', search: 80, cruise: 110, craft: 'heli', endur: 2.5, bank: 30, photo: false, sar: true },
+  mh60:     { name: 'MH-60', search: 90, cruise: 145, craft: 'heli', endur: 3.5, bank: 30, photo: false, sar: true },
 };
+for (const p of Object.values(PROFILES)) p.min ??= p.vs ? Math.ceil(1.3 * p.vs / 5) * 5 : 40;
+// Velocidad de trabajo según la misión: con cámara, la de las pasadas de foto si el avión la tiene
+function workKt(prof) { return ($('cov').value === 'cam' && prof.photoKt) || prof.search; }
 const SEARCH_ALTS = [300, 500, 750, 1000, 1500, 2000, 2500, 3000];
 
 function computeIdeal() {
@@ -1210,7 +1226,55 @@ $('acft').addEventListener('change', () => {
   const prof = PROFILES[$('acft').value];
   // TAS de la zona = velocidad de búsqueda/trabajo del avión (el tránsito va a crucero en el plan ICAO y la hoja de vuelo)
   // «Desde» sigue al avión en los dos sentidos (antes pasaba a helicóptero pero no volvía a avión)
-  if (prof.search) { $('tas').value = prof.search; $('craft').value = prof.craft; update(); }
+  // Banco: el máximo de su autopiloto (el GTN no gira a más de GTN_BANK; con menos, el giro es más ancho)
+  if (prof.search) { $('tas').value = prof.search; $('craft').value = prof.craft; $('bank').value = prof.bank; update(); }
+  acftInfo();
+});
+// Ficha del avión elegido: sus cifras y cómo gira de verdad
+function acftInfo() {
+  const p = PROFILES[$('acft').value], eq = FPL_EQ[$('acft').value];
+  if (!p || !p.search) { $('acftInfo').innerHTML = ''; return; }
+  const b = Math.min(p.bank, GTN_BANK);
+  $('acftInfo').innerHTML = `${p.vs ? `Vs ${p.vs} kt · ` : ''}mínima ${p.min} · búsqueda ${p.search}${p.photoKt ? ` · foto ${p.photoKt}` : ''} · crucero ${p.cruise} kt TAS · `
+    + `${String(p.endur).replace('.', ',')} h · ${eq[6]} kg/h<br>Autopiloto ${p.bank}° de banco${p.bank > GTN_BANK ? ` (el GTN gira a ${GTN_BANK}°)` : ''}: `
+    + `giro de 180° a ${p.search} kt = Ø <b>${showD(2 * turnRadius(p.search, b))}</b>, a ${p.min} kt = Ø ${showD(2 * turnRadius(p.min, b))}`;
+}
+// 🛩 ¿Con cuál de mis aviones? Para la misión de la página, cada avión que se usa de verdad para eso (photo/sar): su
+// velocidad real de trabajo (realTas) con la que le caben los giros (bestTas, con su banco), el tránsito a su crucero y
+// si le llega la autonomía con la reserva. Persona o balsa en el agua: primero helicóptero (puede recogerla).
+// Orden: le llega, helicóptero si hay que recoger, tiempo total.
+function recommend() {
+  if (!lastRoute) return;
+  const keep = { acft: $('acft').value, craft: $('craft').value, bank: $('bank').value }, mode = $('cov').value;
+  const trNm = (lastTimes.tr || 0) / 3600 * ((PROFILES[keep.acft] || {}).cruise || +$('tas').value || 120);
+  const resvH = (+$('resv').value || 0) / 60, winch = mode === 'sar' && SWEEP_TINY.includes($('sobj').value);
+  const rows = [];
+  for (const [id, pr] of Object.entries(PROFILES)) {
+    if (id === 'custom' || (mode === 'cam' && !pr.photo) || (mode === 'sar' && !pr.sar)) continue;
+    $('acft').value = id; $('bank').value = pr.bank;
+    if (mode === 'sar') $('craft').value = pr.craft;
+    const real = realTas(), { p, R, i0, i1 } = lastRoute, r = bestTas(p, R, i0, i1, real ? real.tas : pr.search).best;
+    const h = r ? trNm / pr.cruise + r.time / 3600 : Infinity;
+    rows.push({ id, pr, r, h, ok: !!r && h + resvH <= pr.endur, pref: winch && pr.craft === 'heli' ? 0 : 1 });
+  }
+  for (const [f, v] of Object.entries(keep)) $(f).value = v;
+  rows.sort((a, b) => b.ok - a.ok || a.pref - b.pref || a.h - b.h);
+  const hm = h => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')} min`;
+  const why = o => (!o.r ? 'no le caben los giros a ninguna de sus velocidades'
+    : `${hm(o.h)}: patrón ${Math.round(o.r.time / 60)} min a ${o.r.tas} kt${trNm ? ` + tránsito ${Math.round(trNm / o.pr.cruise * 60)} min a ${o.pr.cruise} kt` : ''}`
+      + (o.ok ? '' : ` · <span style="color:var(--warn)">no le llega la autonomía (${String(o.pr.endur).replace('.', ',')} h con la reserva)</span>`));
+  $('recInfo').innerHTML = !rows.length ? 'Ninguno de tus aviones se usa para esta misión.'
+    : rows.slice(0, 3).map((o, k) => `${k ? `${k + 1}.` : '🏆'} <b>${o.pr.name}</b> · ${why(o)}`
+      + (o.id === keep.acft ? ' ✓' : o.r ? ` · <a href="#" data-acft="${o.id}">usar</a>` : '')).join('<br>')
+    + (winch ? '<br>Persona o balsa en el agua: primero helicóptero, que puede recogerla.' : '');
+}
+$('recBtn').onclick = recommend;
+$('recInfo').addEventListener('click', e => {
+  const id = e.target.dataset?.acft;
+  if (!id) return;
+  e.preventDefault();
+  $('acft').value = id; $('acft').dispatchEvent(new Event('change'));
+  recommend();
 });
 // Escribir S a mano con SAR/cámara activos = pasar a Manual con ese valor
 $('sp').addEventListener('input', () => { if ($('cov').value !== 'man') { $('cov').value = 'man'; $('spman').value = ''; } });
@@ -1301,24 +1365,31 @@ $('dl').onclick = () => {
 // ponytail: equipos y consumos orientativos de cada modelo del simulador; ajústalos aquí si tu avión lleva otra cosa
 const FPL_EQ = {
   custom:   ['ZZZZ', 'L', 'SGY', 'S', '', '', 0],
-  c172:     ['C172', 'L', 'SGRY', 'S', 'B2S1', '', 30],
-  c208:     ['C208', 'L', 'SDFGRY', 'S', 'B2D2S1', '', 160],
-  kodiak:   ['KODI', 'L', 'SGRY', 'S', 'B2D2S1', '', 150],
-  dhc6:     ['DHC6', 'L', 'SDFGRY', 'S', 'B2D2S1', '', 290],
-  pc12:     ['PC12', 'L', 'SDFGRWY', 'SB1', 'B2D2O2S1', '260B', 230],
-  aerostar: ['AEST', 'L', 'SDFGRY', 'S', 'B2S1', '', 140],
-  kingair:  ['B350', 'L', 'SDFGRY', 'S', 'B2D2S2', '260B', 380],
+  c172:     ['C172', 'L', 'SGRY', 'S', 'B2S1', '', 23],
+  pa28:     ['P28A', 'L', 'SGRY', 'S', 'B2S1', '', 26],
+  da40:     ['DA40', 'L', 'SDFGRY', 'S', 'B2S1', '', 15],
+  optica:   ['OPCA', 'L', 'SGY', 'S', '', '', 35],
+  pc6:      ['PC6T', 'L', 'SGY', 'S', '', '', 150],
+  bonanza:  ['BE36', 'L', 'SDFGRY', 'S', 'B2S1', '', 41],
+  baron:    ['BE58', 'L', 'SDFGRY', 'S', 'B2D2S1', '', 87],
+  aerostar: ['AEST', 'L', 'SDFGRY', 'S', 'B2S1', '', 82],
+  c208:     ['C208', 'L', 'SDFGRY', 'S', 'B2D2S1', '', 180],
+  kodiak:   ['KODI', 'L', 'SGRY', 'S', 'B2D2S1', '', 145],
+  dhc6:     ['DHC6', 'L', 'SDFGRY', 'S', 'B2D2S1', '', 280],
+  pc12:     ['PC12', 'L', 'SDFGRWY', 'SB1', 'B2D2O2S1', '260B', 200],
+  tbm930:   ['TBM9', 'L', 'SDFGRWY', 'SB1', 'B2D2O2S1', '260B', 180],
+  kingair:  ['B350', 'L', 'SDFGRY', 'S', 'B2D2S2', '260B', 330],
+  cj3:      ['C25B', 'L', 'SDE3FGHIRWY', 'SB1', 'B2C2D2O2S2', '260B', 410],
   c130:     ['C30J', 'M', 'SDE2E3FGHIRWXY', 'LB1', 'A1B1C1D1O1S1', '260B', 2300],
-  lj35:     ['LJ35', 'M', 'SDFGRWY', 'S', 'B2D2', '', 700],
-  cj3:      ['C25B', 'L', 'SDE3FGHIRWY', 'SB1', 'B2C2D2O2S2', '260B', 400],
-  h160:     ['H160', 'L', 'SDFGRY', 'S', 'B2S1', '260B', 400],
-  mh60:     ['H60', 'M', 'SDFGRUY', 'S', 'B2', '', 550],
-  ec135:    ['EC35', 'L', 'SDFGRY', 'S', 'B2', '', 220],
   h125:     ['AS50', 'L', 'SGY', 'S', '', '', 180],
-  b407:     ['B407', 'L', 'SGY', 'S', '', '', 170],
-  bo105:    ['B105', 'L', 'SGY', 'S', '', '', 180],
-  uh1:      ['UH1', 'L', 'SY', 'S', '', '', 290],
+  h145:     ['EC45', 'L', 'SDFGRY', 'S', 'B2S1', '260B', 220],
+  h160:     ['H160', 'L', 'SDFGRY', 'S', 'B2S1', '260B', 290],
+  ec135:    ['EC35', 'L', 'SDFGRY', 'S', 'B2', '', 200],
+  b407:     ['B407', 'L', 'SGY', 'S', '', '', 150],
   r66:      ['R66', 'L', 'SGY', 'S', '', '', 70],
+  bo105:    ['B105', 'L', 'SGY', 'S', '', '', 175],
+  uh1:      ['UH1', 'L', 'SY', 'S', '', '', 260],
+  mh60:     ['H60', 'M', 'SDFGRUY', 'S', 'B2', '', 600],
 };
 // Estela de los tipos sugeridos en «Avión en el plan» (peso máximo: L < 7 t ≤ M < 136 t)
 const TYPE_WAKE = { A139: 'L', EC25: 'M', AS32: 'M', NH90: 'M', CN35: 'M', C295: 'M', C30J: 'M', H60: 'M' };
@@ -1648,5 +1719,7 @@ document.querySelectorAll('details.card, details.sub').forEach(d => {
 drawAreaHandles();
 syncTrail();
 update();
+acftInfo();
+$('unit').addEventListener('change', acftInfo);
 if ($('drift').checked) $('driftSub').open = true;
 map.fitBounds(L.latLngBounds(wpts.map(w => w.pos)).pad(0.3));

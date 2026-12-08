@@ -9,7 +9,7 @@
 <!-- Generado por scripts\exportar_aeropuertos.py desde Little Navmap (MSFS 2024) -->
 <script>
 // Versión: súbela al cambiar cualquier .js o .css y el navegador los vuelve a pedir (si no, puede usar una copia vieja)
-const V = 42, load = (src, onerror = '') => document.write(`<script src="${src}?v=${V}" onerror="${onerror}"><\/script>`);
+const V = 45, load = (src, onerror = '') => document.write(`<script src="${src}?v=${V}" onerror="${onerror}"><\/script>`);
 document.write(`<link rel="stylesheet" href="app/sar.css?v=${V}">`);
 addEventListener('DOMContentLoaded', () => { document.getElementById('ver').textContent = 'v' + V; });
 load('data/aeropuertos.js', 'window.AIRPORTS_DB = {}');
@@ -125,27 +125,36 @@ load('data/costa.js', 'window.COAST = []');
         <option value="custom">Personalizado (usa tu TAS)</option>
         <optgroup label="Ala fija">
           <option value="c172">Cessna 172 SP</option>
-          <option value="c208">Cessna 208B Grand Caravan EX</option>
+          <option value="pa28">Piper Archer</option>
+          <option value="da40">Diamond DA40 NG</option>
+          <option value="optica">Edgley Optica (observación)</option>
+          <option value="pc6">Pilatus PC-6 Porter</option>
+          <option value="bonanza">Bonanza G36</option>
+          <option value="baron">Baron G58 / B55</option>
+          <option value="aerostar">Aerostar 600 (fotogrametría)</option>
+          <option value="c208">Cessna 208B Grand Caravan EX (Scientific)</option>
           <option value="kodiak">Kodiak 100</option>
           <option value="dhc6">DHC-6 Twin Otter</option>
           <option value="pc12">Pilatus PC-12 NGX</option>
-          <option value="aerostar">Aerostar 600</option>
+          <option value="tbm930">TBM 930</option>
           <option value="kingair">King Air 350i</option>
-          <option value="c130">C-130J Hércules</option>
-          <option value="lj35">Learjet 35A (foto a gran altura)</option>
           <option value="cj3">Citation CJ3+ (foto a gran altura)</option>
+          <option value="c130">C-130J Super Hercules (Blackbird)</option>
         </optgroup>
         <optgroup label="Helicópteros">
-          <option value="h160">H160</option>
-          <option value="mh60">MH-60</option>
-          <option value="ec135">EC135</option>
           <option value="h125">H125</option>
+          <option value="h145">H145 (HPG)</option>
+          <option value="h160">H160 (HPG)</option>
+          <option value="ec135">EC135</option>
           <option value="b407">Bell 407</option>
+          <option value="r66">R66 (foto)</option>
           <option value="bo105">Bo 105</option>
           <option value="uh1">UH-1H Huey</option>
-          <option value="r66">R66 (foto)</option>
+          <option value="mh60">MH-60</option>
         </optgroup>
-      </select></label>
+      </select><span id="acftInfo" class="hint"></span></label>
+      <button id="recBtn" class="sec" title="De tus aviones, cuál hace esta misión antes: giros que caben a su velocidad real, tránsito a su crucero y autonomía con la reserva">🛩 ¿Con cuál de mis aviones?</button>
+      <div id="recInfo" class="hint"></div>
       <label>Base SAR real <select id="sarbase" title="Sale y vuelve a una base real de salvamento: pone salida, destino, operador y tipo de vuelo del FPL"></select>
         <span id="sarbaseInfo" class="hint"></span></label>
       <div class="grid2">
