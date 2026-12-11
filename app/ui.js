@@ -643,7 +643,8 @@ function update() {
   // Aeródromo VFR (p. ej. LELL) con tránsito IFR: se pasa a IFR sobre su punto (SLL a 3500 ft) y se cancela en él al volver (2000 ft)
   const transitIfr = ['I', 'Y'].includes($('rules').value);
   const gate = (g, ft, kind) => { const q = g && resolveVia(g.fix, NAVDB.nav, apt(kind === 'dep' ? dep : arr)?.pos).pts[0]; return q ? [{ ...q, alt: ft, gate: kind }] : []; };
-  // Salida Z de la pista en servicio hasta el punto IFR (VFR)
+  // Salida Z de la pista en servicio hasta el punto IFR (VFR). Sus giros y el de SLL son libres: se hacen esperas
+  // visuales sobre el campo hasta la autorización y se llega a SLL desde cualquier lado
   const zulu = g => (g.zulu?.[routeRwy(dep, $('rwyDep').value)] || []).map(([name, la, lo, alt]) => ({ name, pos: [la, lo], alt, zulu: 1, free: 1 }));
   // SID/STAR: la elegida o, con «✨», la que hace más corto el camino entre el aeropuerto y la zona por la pista en servicio
   const zone = p.type === 'AREA' && p.area.length >= 3 ? p.area.reduce(([a, b], [x, y]) => [a + x / p.area.length, b + y / p.area.length], [0, 0]) : p.csp;
@@ -660,7 +661,7 @@ function update() {
   const gD = transitIfr && !sidKey ? VFR_GATES[dep] : null, gA = transitIfr && !starKey ? VFR_GATES[arr] : null;
   const viaOut = vOut.pts.filter((q, i) => !(gD && i === 0 && q.name === gD.fix));
   const viaBack = vBack.pts.filter((q, i, a) => !(gA && i === a.length - 1 && q.name === gA.fix));
-  const pre = [...procPoints(NAVDB.proc, dep, 'SID', sidKey), ...(gD ? [...zulu(gD), ...gate(gD, gD.depFt, 'dep')] : []), ...viaOut];
+  const pre = [...procPoints(NAVDB.proc, dep, 'SID', sidKey), ...(gD ? [...zulu(gD), ...gate(gD, gD.depFt, 'dep').map(q => ({ ...q, free: 1 }))] : []), ...viaOut];
   const post = [...viaBack, ...(gA ? gate(gA, gA.arrFt, 'arr') : []), ...procPoints(NAVDB.proc, arr, 'STAR', starKey)];
   const from = pre.length ? pre[pre.length - 1].pos : D?.pos, to = post.length ? post[0].pos : A?.pos;
   p.from = from; p.to = to;
