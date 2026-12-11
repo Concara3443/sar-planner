@@ -804,7 +804,10 @@ const icaoSpeed = kt => 'N' + String(Math.round(kt)).padStart(4, '0');
 const hhmm = sec => { const m = Math.round(sec / 60); return String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0'); };
 // Aeródromos VFR bajo TMA: punto y altitud donde se pasa a IFR al salir (Z) y donde se cancela IFR al llegar (Y).
 // LELL (AIP / guía Y-Z de Sabadell): salida VFR, IFR sobre el VOR SLL a 3500 ft; llegada: cancelar IFR antes de SLL (2000 ft).
-const VFR_GATES = { LELL: { fix: 'SLL', depFt: 3500, arrFt: 2000 } };
+// zulu: salida Z de cada pista hasta el punto (ACBS 10-3Z, no oficial): [nombre, lat, lon, ft], en VFR.
+const VFR_GATES = { LELL: { fix: 'SLL', depFt: 3500, arrFt: 2000, zulu: {
+  '13': [['AP7', 41.507969, 2.131036, 2000]],
+  '31': [['Z31TR', 41.541044, 2.072403, 1500], ['NE', 41.554167, 2.0675, 2500]] } } };
 // Plan de vuelo ICAO (casillas 7 a 18), como los que se presentan en VATSIM.
 // rules = qué tramos van en IFR: I (todo), V (nada), Y (tránsitos IFR, zona VFR), Z (tránsitos VFR, zona IFR).
 // depGate / arrGate: {fix, ft} de VFR_GATES si se sale / llega a un aeródromo VFR con tránsito IFR.
@@ -817,8 +820,9 @@ function buildFplIcao(o) {
   const start = { vfr: transitVfr || !!o.depGate, kt: o.cruiseKt, ft: o.cruiseFt };
   const pts = [];
   let cur = start;
+  const gi = o.depGate ? o.out.indexOf(o.depGate.fix) : -1; // tras la salida Z (VFR), si la hay
   o.out.forEach((tok, i) => {
-    if (i === 0 && o.depGate && tok === o.depGate.fix) cur = { vfr: false, kt: o.cruiseKt, ft: o.depGate.ft };
+    if (i === gi) cur = { vfr: false, kt: o.cruiseKt, ft: o.depGate.ft };
     pts.push({ tok, ...cur });
   });
   pat.forEach((tok, i) => { if (i === 0) cur = { vfr: patVfr, kt: o.patKt, ft: o.patFt }; pts.push({ tok, ...cur }); });

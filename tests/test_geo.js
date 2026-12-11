@@ -242,6 +242,12 @@ const fplZ = g.buildFplIcao({ callsign: "ECGCM", rules: "Z", ftype: "X", actype:
   dep: "LELL", eobt: "1335", cruiseKt: 300, cruiseFt: 10000, patKt: 220, patFt: 3500, sid: "", out: ["SLL"],
   pattern: [[41.4, 1.95]], back: [], dest: "LEMD", eetSec: 4800, altn: "", sts: "", pbn: "", nav: "", sur: "", dof: "", reg: "", opr: "", rmk: "" });
 assert(fplZ.includes("-N0300VFR DCT SLL 4124N00157E/N0220A035 IFR") && fplZ.endsWith("-LEMD0120\n-0)"), fplZ);
+// Salida Z 31 (VFR por Z31TR y NE) antes de pasar a IFR en SLL
+const fplZ31 = g.buildFplIcao({ callsign: "ECGCM", rules: "I", ftype: "X", actype: "C750", wake: "M", equip: "SDFGRY", surv: "S",
+  dep: "LELL", eobt: "1335", cruiseKt: 440, cruiseFt: 1000, patKt: 150, patFt: 1000, sid: "", out: ["4132N00204E", "4133N00204E", "SLL"],
+  pattern: [[41.45, 2.18]], back: [], dest: "LELL", eetSec: 4800, altn: "", depGate: { fix: "SLL", ft: 3500 }, arrGate: null,
+  sts: "", pbn: "", nav: "", sur: "", dof: "", reg: "", opr: "", rmk: "" });
+assert(fplZ31.includes("-N0440VFR DCT 4132N00204E 4133N00204E SLL/N0440A035 IFR DCT"), fplZ31);
 ok("plan de vuelo ICAO (Y y Z)");
 // ---------- Giros del GTN750 ----------
 { // 90° con tramos largos: recorta R; dos 90° separados menos de 2R: se reparten el tramo y el radio baja (el avión se pasa)
