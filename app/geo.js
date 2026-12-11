@@ -806,9 +806,11 @@ const hhmm = sec => { const m = Math.round(sec / 60); return String(Math.floor(m
 // Aeródromos VFR bajo TMA: punto y altitud donde se pasa a IFR al salir (Z) y donde se cancela IFR al llegar (Y).
 // LELL (AIP / guía Y-Z de Sabadell): salida VFR, IFR sobre el VOR SLL a 3500 ft; llegada: cancelar IFR antes de SLL (2000 ft).
 // zulu: salida Z de cada pista hasta el punto (ACBS 10-3Z, no oficial): [nombre, lat, lon, ft], en VFR.
+// 13: viento en cara hasta la autopista (AP7), derecha de vuelta al campo; 31: circuito hasta NE, izquierda de vuelta.
+// Z13R / Z31L: a 0,7 NM del lado del giro, para que el GTN no lo dé por el corto (de AP7 a SLL son ~180°; de NE, a la derecha).
 const VFR_GATES = { LELL: { fix: 'SLL', depFt: 3500, arrFt: 2000, zulu: {
-  '13': [['AP7', 41.507969, 2.131036, 2000]],
-  '31': [['Z31TR', 41.541044, 2.072403, 1500], ['NE', 41.554167, 2.0675, 2500]] } } };
+  '13': [['AP7', 41.507969, 2.131036, 2000], ['Z13R', 41.498236, 2.122465, 2500]],
+  '31': [['Z31TR', 41.541044, 2.072403, 1500], ['NE', 41.554167, 2.0675, 2500], ['Z31L', 41.551027, 2.052496, 3000]] } } };
 // Plan de vuelo ICAO (casillas 7 a 18), como los que se presentan en VATSIM.
 // rules = qué tramos van en IFR: I (todo), V (nada), Y (tránsitos IFR, zona VFR), Z (tránsitos VFR, zona IFR).
 // depGate / arrGate: {fix, ft} de VFR_GATES si se sale / llega a un aeródromo VFR con tránsito IFR.
