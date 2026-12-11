@@ -644,7 +644,7 @@ function update() {
   const transitIfr = ['I', 'Y'].includes($('rules').value);
   const gate = (g, ft, kind) => { const q = g && resolveVia(g.fix, NAVDB.nav, apt(kind === 'dep' ? dep : arr)?.pos).pts[0]; return q ? [{ ...q, alt: ft, gate: kind }] : []; };
   // Salida Z de la pista en servicio hasta el punto IFR (VFR)
-  const zulu = g => (g.zulu?.[routeRwy(dep, $('rwyDep').value)] || []).map(([name, la, lo, alt]) => ({ name, pos: [la, lo], alt, zulu: 1 }));
+  const zulu = g => (g.zulu?.[routeRwy(dep, $('rwyDep').value)] || []).map(([name, la, lo, alt]) => ({ name, pos: [la, lo], alt, zulu: 1, free: 1 }));
   // SID/STAR: la elegida o, con «✨», la que hace más corto el camino entre el aeropuerto y la zona por la pista en servicio
   const zone = p.type === 'AREA' && p.area.length >= 3 ? p.area.reduce(([a, b], [x, y]) => [a + x / p.area.length, b + y / p.area.length], [0, 0]) : p.csp;
   const procKey = (id, icao, type, rwyId, a, b, rwy = routeRwy(icao, $(rwyId).value)) => {
@@ -728,7 +728,7 @@ function update() {
     if (i === i0) patStart = path.length;
     const A = R[i - 1].pos, W = R[i].pos, B = R[i + 1].pos;
     const b1 = brg(A, W), { ad, sgn, D, r, fit, over } = tp[i];
-    if (ad < 1) { path.push(W); if (i === i1) patEnd = path.length - 1; continue; }
+    if (ad < 1 || R[i].free) { path.push(W); if (i === i1) patEnd = path.length - 1; continue; }
     const m = Math.ceil(ad / 10), arc = [];
     if (over) { // sobrevuelo: pasa por el punto, gira hasta apuntar al siguiente y va recto
       arc.push(...flyOverArc(W, b1, B, sgn, p.radius));

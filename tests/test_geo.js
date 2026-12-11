@@ -250,6 +250,11 @@ const fplZ31 = g.buildFplIcao({ callsign: "ECGCM", rules: "I", ftype: "X", actyp
 assert(fplZ31.includes("-N0440VFR DCT 4132N00204E 4133N00204E SLL/N0440A035 IFR DCT"), fplZ31);
 ok("plan de vuelo ICAO (Y y Z)");
 // ---------- Giros del GTN750 ----------
+{ // Giro visual de la salida Z (free): sin radio, no cuenta ni le quita tramo al siguiente
+  const R = 1 * NM, w = [{ pos: at(0, 0) }, { pos: at(0.2 * NM, 0), free: 1 }, { pos: at(0.2 * NM, 0.2 * NM) }, { pos: at(5 * NM, 0.2 * NM) }];
+  const t = g.gtnTurns(w, R);
+  assert(t[1].fit === 1 && t[2].fit > 0.15, JSON.stringify(t));
+}
 { // 90° con tramos largos: recorta R; dos 90° separados menos de 2R: se reparten el tramo y el radio baja (el avión se pasa)
   const pt = (n, e) => ({ pos: at(n, e) }), Rg = 0.5 * NM;
   let t = g.gtnTurns([pt(0, 0), pt(5, 0), pt(5, 5)], Rg);

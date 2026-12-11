@@ -41,7 +41,8 @@ function gtnTurns(wps, R) {
   const n = wps.length, P = wps.map(w => w.pos);
   const ang = P.map((q, i) => (i && i < n - 1 ? ((brg(q, P[i + 1]) - brg(P[i - 1], q) + 540) % 360) - 180 : 0));
   const over = ang.map((a, i) => i > 0 && i < n - 1 && ((wps[i].ext && !wps[i].fb) || Math.abs(a) > 175));
-  const t = ang.map((a, i) => (over[i] || Math.abs(a) < 1 ? 0 : Math.tan(Math.abs(a) / 2 * RAD)));
+  // free: giro visual sin radio ni velocidad (salida Z hasta el VOR): no gasta tramo ni cuenta como que no cabe
+  const t = ang.map((a, i) => (over[i] || wps[i].free || Math.abs(a) < 1 ? 0 : Math.tan(Math.abs(a) / 2 * RAD)));
   // ponytail: reparto por parejas; el GTN encadena la restricción hacia delante (un poco más de sitio en cadenas de tramos cortos)
   return ang.map((a, i) => {
     const r = t[i] ? Math.min(R, dist(P[i - 1], P[i]) / (t[i - 1] + t[i]), dist(P[i], P[i + 1]) / (t[i] + t[i + 1])) : R;
